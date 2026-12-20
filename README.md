@@ -34,6 +34,7 @@ A simple, flexible settings package for Laravel. Store application-wide settings
   - [Built-in casts](#built-in-casts)
   - [Custom casts](#custom-casts)
 - [Custom Repository](#custom-repository)
+- [Upgrading from 1.x](#upgrading-from-1x)
 - [Testing](#testing)
 
 ---
@@ -169,6 +170,9 @@ $values = Settings::get(['timezone', 'missing_key'], 'default');
 // All settings (global scope — no model, no group)
 $all = Settings::all();
 ```
+
+A default is returned as you passed it, with its type unchanged: `Settings::get('launched_at', Carbon::now())`
+returns that Carbon instance, not a string. It is never written to the database or the cache.
 
 ---
 
@@ -368,9 +372,18 @@ Or in the config file directly:
 
 **How it works:**
 
-- `get()` and `all()` cache results forever until the underlying data changes.
-- `set()` and `forget()` automatically invalidate both the key-specific cache entry and the `all()` cache entry.
-- Cache keys include the model class, model primary key, group, and excluded keys — so two different users always get isolated cache entries.
+- `get()` and `all()` results are cached forever, until a write to the same scope invalidates them.
+- Each scope (model class and key, group) has a version token, and every cached read of that scope is stored under it.
+  After `set()` or `forget()` writes to the database, the token is replaced, so every cached read of the scope stops
+  being used at once: single keys, key lists, `all()` and `except()` results.
+- The token changes after the write, not before, so a read that runs during the write cannot put stale data back into
+  the cache.
+- Defaults are not cached. A missing key is cached as missing, and the default you pass is applied after the cache
+  lookup, so two calls with different defaults each get their own.
+- Cache keys include the model class, model primary key, group and excluded keys, so two users never share an entry.
+
+Before 2.1.2 a write cleared only the exact key it wrote and the unfiltered `all()`: cached key lists, `except()`
+results and other groups' `all()` could stay stale, and a default could be cached as if it were stored.
 
 ---
 
@@ -503,6 +516,37 @@ class RedisRepository extends Repository
 ```php
 'default' => 'redis',
 ```
+
+---
+
+## Upgrading from 1.x
+
+Upgrade straight to the latest 2.x. **Do not run 2.0.0**: it returns every row written by 1.x as a raw array.
+
+**Stored format.** Each value is stored as a small JSON envelope. 1.x wrote `{"$value": …, "$cast": …}`;
+2.x writes `{"__sv__": …, "__sc__": …}`. Since 2.0.1 the package reads both, at the top level and nested in arrays,
+and a 1.x row is converted to the new format the next time it is written. No data migration is needed, and a 1.x
+and a 2.x release can run against the same table at the same time (for example during a rolling deploy).
+
+**Code that reads the `settings` table directly** (raw queries, reports, other services) must accept both
+envelopes, for example:
+
+```php
+$payload = json_decode($row->payload, true);
+$value = is_array($payload) ? ($payload['__sv__'] ?? $payload['$value'] ?? null) : $payload;
+```
+
+**Behaviour changes to check in your code:**
+
+- `forget()` deletes only the current scope's key (2.0). 1.x deleted the key in every group.
+- `for()`, `group()` and `except()` return a scoped copy and leave the original instance unchanged (2.1.0).
+  A kept `$settings = Settings::for($user)` keeps its scope for every later call. Code that relied on the scope
+  being cleared after one call should take a fresh scope each time.
+- `Settings::get($key, $default)` returns the default with its type unchanged (2.1.1).
+- The repository contract adds `exists()` and `withFilter()`. A custom repository that extends the abstract base
+  inherits `withFilter()`, but must implement `exists()` itself.
+- The migration stub adds a unique key. Tables created by 1.x keep working without it (see
+  [Installation](#installation)).
 
 ---
 
