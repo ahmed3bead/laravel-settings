@@ -2,15 +2,15 @@
 
 namespace Ahmed3bead\Settings\Casts;
 
-use Carbon\CarbonPeriod;
 use Ahmed3bead\Settings\Contracts\Castable;
+use Carbon\CarbonPeriod;
 
 class CarbonPeriodCast implements Castable
 {
     /**
      * Apply casting rules when storing the payload into the settings repository.
      *
-     * @param  \Carbon\CarbonPeriod  $payload
+     * @param  CarbonPeriod  $payload
      */
     public function set(mixed $payload): array
     {

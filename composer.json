@@ -4,7 +4,7 @@
     "keywords": [
         "laravel-settings"
     ],
-    "homepage": "https://github.com/ahmed3bead/settings",
+    "homepage": "https://github.com/ahmed3bead/laravel-settings",
     "license": "MIT",
     "authors": [
         {
@@ -22,7 +22,7 @@
         "laravel/pint": "^1.13",
         "mockery/mockery": "^1.6",
         "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",
-        "phpunit/phpunit": "^12.0"
+        "phpunit/phpunit": "^10.5 || ^11.0 || ^12.0"
     },
     "autoload": {
         "psr-4": {

@@ -3,6 +3,7 @@
 namespace Ahmed3bead\Settings\Tests;
 
 use Ahmed3bead\Settings\Tests\Models\User;
+use Illuminate\Support\Facades\DB;
 use Settings;
 
 /**
@@ -12,7 +13,7 @@ use Settings;
  */
 class CacheConsistencyTest extends TestCase
 {
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
 
@@ -105,7 +106,7 @@ class CacheConsistencyTest extends TestCase
         $this->assertSame('v1', Settings::get('k'));
 
         // Change the row behind the package's back: a cached read must not see it.
-        \Illuminate\Support\Facades\DB::table('settings')->where('key', 'k')
+        DB::table('settings')->where('key', 'k')
             ->update(['payload' => json_encode(['__sv__' => 'changed', '__sc__' => null])]);
 
         $this->assertSame('v1', Settings::get('k'));

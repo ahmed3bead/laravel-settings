@@ -2,6 +2,7 @@
 
 namespace Ahmed3bead\Settings\Tests;
 
+use Ahmed3bead\Settings\Exceptions\CastHandlerException;
 use Ahmed3bead\Settings\Tests\Models\DummyClass;
 use Ahmed3bead\Settings\Tests\Models\User;
 use Settings;
@@ -73,9 +74,9 @@ class ScopedSettingsInstanceTest extends TestCase
         $this->app['config']->set('settings.casts', [DummyClass::class => 'not_a_valid_handler']);
 
         try {
-            Settings::for($user)->set('x', new DummyClass());
+            Settings::for($user)->set('x', new DummyClass);
             $this->fail('The invalid cast handler should have thrown.');
-        } catch (\Ahmed3bead\Settings\Exceptions\CastHandlerException) {
+        } catch (CastHandlerException) {
         }
 
         $this->assertSame('global', Settings::get('k'));

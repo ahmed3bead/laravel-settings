@@ -2,11 +2,11 @@
 
 namespace Ahmed3bead\Settings;
 
-use Illuminate\Contracts\Cache\Repository as CacheRepository;
-use Illuminate\Database\Eloquent\Model;
 use Ahmed3bead\Settings\Contracts\Castable;
 use Ahmed3bead\Settings\Contracts\Repository;
 use Ahmed3bead\Settings\Exceptions\CastHandlerException;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Database\Eloquent\Model;
 
 class Settings
 {

@@ -2,13 +2,13 @@
 
 namespace Ahmed3bead\Settings\Tests;
 
-use Orchestra\Testbench\TestCase as Orchestra;
 use Ahmed3bead\Settings\Facades\Settings;
 use Ahmed3bead\Settings\SettingsServiceProvider;
+use Orchestra\Testbench\TestCase as Orchestra;
 
 class TestCase extends Orchestra
 {
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
 

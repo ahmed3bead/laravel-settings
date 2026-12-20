@@ -2,6 +2,22 @@
 
 All notable changes to `laravel-settings` will be documented in this file.
 
+## 2.2.0 - 2026-12-20
+- Writes are atomic and race-safe:
+  - `set()` runs in one database transaction, so `set(['a' => …, 'b' => …])` is stored entirely or not at all.
+  - It locks the entry's rows (`SELECT … FOR UPDATE`) before deciding between update and insert,
+    so two concurrent writers of a new key no longer both insert. A deadlock is retried (3 attempts).
+  - A unique-key violation from a racing insert falls back to an update, inside a savepoint so PostgreSQL keeps the transaction.
+- Duplicate rows (possible on tables without a NULL-safe unique key) read back deterministically:
+  the newest row wins (`ORDER BY id`). A write already updated every duplicate.
+- A value that cannot be JSON-encoded (for example invalid UTF-8) throws a `JsonException` instead of being stored as an empty payload.
+- `CastHandlerException::invalid()` accepts any handler. A configured handler object that is not `Castable`
+  now gives "Cast handler stdClass is invalid…" instead of a `TypeError`.
+- CI:
+  - the tests run on PHP 8.2–8.4 × Laravel 11–13 (the matrix was PHP 8.1 / Laravel 10 and always failed);
+  - the styling check runs Pint's laravel preset (its config path pointed at a file that does not exist).
+- Dev: `phpunit/phpunit ^10.5 || ^11 || ^12` (PHPUnit 12 needs PHP 8.3); phpunit.xml uses the current schema; composer `homepage` points at this repository.
+
 ## 2.1.2 - 2026-12-20
 Cache fixes. They only apply with `settings.cache.enabled`.
 - The default is no longer cached: `get('d', 'A')` followed by `get('d', 'B')` returned `'A'`

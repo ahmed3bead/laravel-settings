@@ -2,8 +2,8 @@
 
 namespace Ahmed3bead\Settings;
 
-use Illuminate\Database\Eloquent\Model;
 use Ahmed3bead\Settings\Exceptions\ModelTypeException;
+use Illuminate\Database\Eloquent\Model;
 
 class EntryFilter
 {
@@ -32,7 +32,7 @@ class EntryFilter
      * Set the model owner of the settings entry.
      *
      * @param  mixed  $model
-     * @return \Ahmed3bead\Settings\EntryFilter $this
+     * @return EntryFilter $this
      */
     public function setModel($model)
     {
@@ -49,7 +49,7 @@ class EntryFilter
      * Set the group name of the settings entry.
      *
      * @param  string  $group
-     * @return \Ahmed3bead\Settings\EntryFilter $this
+     * @return EntryFilter $this
      */
     public function setGroup($group)
     {
@@ -62,7 +62,7 @@ class EntryFilter
      * Set the exempted settings entries.
      *
      * @param  string|array  $excepts
-     * @return \Ahmed3bead\Settings\EntryFilter $this
+     * @return EntryFilter $this
      */
     public function setExcepts(...$excepts)
     {

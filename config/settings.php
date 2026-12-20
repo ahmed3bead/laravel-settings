@@ -1,5 +1,10 @@
 <?php
 
+use Ahmed3bead\Settings\Casts\CarbonCast;
+use Ahmed3bead\Settings\Casts\CarbonPeriodCast;
+use Ahmed3bead\Settings\Repositories\DatabaseRepository;
+use Carbon\CarbonPeriod;
+
 return [
 
     /*
@@ -24,7 +29,7 @@ return [
     */
     'repositories' => [
         'database' => [
-            'handler' => Ahmed3bead\Settings\Repositories\DatabaseRepository::class,
+            'handler' => DatabaseRepository::class,
             'connection' => null,
             'table' => 'settings',
         ],
@@ -56,8 +61,8 @@ return [
     |
     */
     'casts' => [
-        Carbon\Carbon::class => \Ahmed3bead\Settings\Casts\CarbonCast::class,
-        Carbon\CarbonPeriod::class => \Ahmed3bead\Settings\Casts\CarbonPeriodCast::class,
+        Carbon\Carbon::class => CarbonCast::class,
+        CarbonPeriod::class => CarbonPeriodCast::class,
     ],
 
 ];

@@ -2,8 +2,8 @@
 
 namespace Ahmed3bead\Settings\Casts;
 
-use Carbon\Carbon;
 use Ahmed3bead\Settings\Contracts\Castable;
+use Carbon\Carbon;
 
 class CarbonCast implements Castable
 {
