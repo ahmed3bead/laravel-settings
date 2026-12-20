@@ -2,6 +2,20 @@
 
 All notable changes to `laravel-settings` will be documented in this file.
 
+## 2.1.2 - 2026-12-20
+Cache fixes. They only apply with `settings.cache.enabled`.
+- The default is no longer cached: `get('d', 'A')` followed by `get('d', 'B')` returned `'A'`
+  for good. Missing keys are now cached as missing, and the caller's default is applied after the cache.
+  A stored `null` stays `null`, as it does without the cache.
+- A write or forget now invalidates every cached read of its scope (group + owner): single keys,
+  key lists (`get(['a', 'b'])`), `except()` reads and `all()`. Before, only the exact key written and
+  `all()` were forgotten, so `get(['a', 'b'])` kept returning the old `a`.
+- Invalidation happens after the write rather than before, so a read racing the write can no longer
+  re-cache the old value. Each scope has a version token in the cache, and a write replaces it.
+  This works on every cache store, no tags needed.
+- Upgrading drops existing cached entries once (the key format changed).
+- `forgetCacheIfEnabled()` (protected) takes no arguments now.
+
 ## 2.1.1 - 2026-12-20
 - Fix: the default returned for a missing key keeps its type. `get('x', 5)` returned `"5"`,
   `true` returned `"1"`, `false` returned `""` and floats came back as strings, because the payload
