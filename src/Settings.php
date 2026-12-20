@@ -11,6 +11,12 @@ use Ahmed3bead\Settings\Exceptions\CastHandlerException;
 class Settings
 {
     /**
+     * Marks a missing key in a cached result, so the caller's default is applied after the
+     * cache rather than stored in it (a stored null stays null).
+     */
+    protected const MISSING = "\0ahmed3bead-settings:missing\0";
+
+    /**
      * Stored value envelope keys, current format first: [value key, cast key].
      */
     protected const ENVELOPE_KEYS = [
@@ -51,11 +57,11 @@ class Settings
      */
     public function set(string|array $key, mixed $value = null): void
     {
-        $this->forgetCacheIfEnabled($key);
-
         $this->repository
             ->withFilter($this->filter)
             ->set($key, $value);
+
+        $this->forgetCacheIfEnabled();
     }
 
     /**
@@ -64,13 +70,19 @@ class Settings
      */
     public function get(string|array $key, mixed $default = null): mixed
     {
-        if (config('settings.cache.enabled')) {
-            return $this->cache->rememberForever($this->resolveCacheKey($key), function () use ($key, $default) {
-                return $this->getEntries($key, $default);
-            });
+        if (! config('settings.cache.enabled')) {
+            return $this->getEntries($key, $default);
         }
 
-        return $this->getEntries($key, $default);
+        $entries = $this->cache->rememberForever($this->resolveCacheKey($key), function () use ($key) {
+            return $this->getEntries($key, self::MISSING);
+        });
+
+        if (is_array($key)) {
+            return array_map(fn ($entry) => $entry === self::MISSING ? $default : $entry, $entries);
+        }
+
+        return $entries === self::MISSING ? $default : $entries;
     }
 
     /**
@@ -78,11 +90,11 @@ class Settings
      */
     public function forget(string|array $key): void
     {
-        $this->forgetCacheIfEnabled($key);
-
         $this->repository
             ->withFilter($this->filter)
             ->forget($key);
+
+        $this->forgetCacheIfEnabled();
     }
 
     /**
@@ -169,14 +181,37 @@ class Settings
 
         $keys = is_array($keys) ? implode(',', $keys) : $keys;
 
+        $excepts = implode(',', $this->filter->getExcepts());
+
+        $version = $this->cache->rememberForever($this->resolveScopeVersionKey(), fn () => $this->newScopeVersion());
+
+        return "{$prefix}settings.v={$version}&keys={$keys}&excepts={$excepts}&".$this->resolveScopeKey();
+    }
+
+    /**
+     * The group and owner of this instance: the unit a write invalidates.
+     */
+    protected function resolveScopeKey(): string
+    {
         $group = $this->filter->getGroup();
 
         $model = $this->filter->getModel();
-        $for = $model ? get_class($model) . ':' . $model->getKey() : null;
+        $for = $model ? get_class($model).':'.$model->getKey() : null;
 
-        $excepts = implode(',', $this->filter->getExcepts());
+        return "group={$group}&for={$for}";
+    }
 
-        return "{$prefix}settings.keys={$keys}&group={$group}&excepts={$excepts}&for={$for}";
+    /**
+     * Cache key of the version token shared by every cached read of this scope.
+     */
+    protected function resolveScopeVersionKey(): string
+    {
+        return config('settings.cache.prefix').'settings.version&'.$this->resolveScopeKey();
+    }
+
+    protected function newScopeVersion(): string
+    {
+        return bin2hex(random_bytes(8));
     }
 
     /**
@@ -208,22 +243,14 @@ class Settings
     }
 
     /**
-     * Clear the given caching key values.
+     * Invalidate every cached read of this scope (single keys, key lists, except() and all())
+     * by giving the scope a new version token. Called after the write, so a read racing the
+     * write can only cache under the old token, which is never read again.
      */
-    protected function forgetCacheIfEnabled(string|array $key): void
+    protected function forgetCacheIfEnabled(): void
     {
         if (config('settings.cache.enabled')) {
-            $cacheKey = $this->resolveCacheKey(is_array($key) ? array_keys($key) : $key);
-
-            if ($this->cache->has($cacheKey)) {
-                $this->cache->forget($cacheKey);
-            }
-
-            $allCacheKey = $this->resolveCacheKey(null);
-
-            if ($this->cache->has($allCacheKey)) {
-                $this->cache->forget($allCacheKey);
-            }
+            $this->cache->forever($this->resolveScopeVersionKey(), $this->newScopeVersion());
         }
     }
 
