@@ -544,7 +544,7 @@ $value = is_array($payload) ? ($payload['__sv__'] ?? $payload['$value'] ?? null)
   being cleared after one call should take a fresh scope each time.
 - `Settings::get($key, $default)` returns the default with its type unchanged (2.1.1).
 - The repository contract adds `exists()` and `withFilter()`. A custom repository that extends the abstract base
-  inherits both.
+  inherits `withFilter()`, but must implement `exists()` itself.
 - The migration stub adds a unique key. Tables created by 1.x keep working without it (see
   [Installation](#installation)).
 
