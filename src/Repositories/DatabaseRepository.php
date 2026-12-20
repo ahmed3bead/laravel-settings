@@ -2,15 +2,13 @@
 
 namespace Ahmed3bead\Settings\Repositories;
 
+use Ahmed3bead\Settings\CastHandler;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Foundation\Auth\User;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Ahmed3bead\Settings\CastHandler;
 
 class DatabaseRepository extends Repository
 {
@@ -22,12 +20,12 @@ class DatabaseRepository extends Repository
     /**
      * The database connection.
      */
-    protected string|null $connection;
+    protected ?string $connection;
 
     /**
      * The database table name.
      */
-    protected string|null $table;
+    protected ?string $table;
 
     /**
      * Entries cast handler instance.

@@ -2,8 +2,8 @@
 
 namespace Ahmed3bead\Settings\Tests\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Ahmed3bead\Settings\HasSettings;
+use Illuminate\Database\Eloquent\Model;
 
 class User extends Model
 {

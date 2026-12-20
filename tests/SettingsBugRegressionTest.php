@@ -2,9 +2,12 @@
 
 namespace Ahmed3bead\Settings\Tests;
 
-use Carbon\Carbon;
-use Settings;
+use Ahmed3bead\Settings\CastHandler;
+use Ahmed3bead\Settings\Exceptions\CastHandlerException;
+use Ahmed3bead\Settings\Tests\Models\DummyClass;
 use Ahmed3bead\Settings\Tests\Models\User;
+use Illuminate\Support\Facades\DB;
+use Settings;
 
 class SettingsBugRegressionTest extends TestCase
 {
@@ -158,7 +161,7 @@ class SettingsBugRegressionTest extends TestCase
     {
         Settings::set('k1', 'original');
 
-        $createdAt = \Illuminate\Support\Facades\DB::table('settings')
+        $createdAt = DB::table('settings')
             ->where('key', 'k1')
             ->value('created_at');
 
@@ -167,26 +170,26 @@ class SettingsBugRegressionTest extends TestCase
 
         Settings::set('k1', 'updated');
 
-        $row = \Illuminate\Support\Facades\DB::table('settings')
+        $row = DB::table('settings')
             ->where('key', 'k1')
             ->first();
 
         $this->assertSame($createdAt, $row->created_at);
         $this->assertNotSame($createdAt, $row->updated_at);
-        $this->assertSame(1, \Illuminate\Support\Facades\DB::table('settings')->where('key', 'k1')->count());
+        $this->assertSame(1, DB::table('settings')->where('key', 'k1')->count());
     }
 
     // TEST-8: CastHandlerException::invalid is thrown for invalid handler
     public function test_cast_handler_exception_is_thrown_for_invalid_handler()
     {
-        $castHandler = new \Ahmed3bead\Settings\CastHandler();
+        $castHandler = new CastHandler;
 
         $this->app['config']->set('settings.casts', [
-            \Ahmed3bead\Settings\Tests\Models\DummyClass::class => 'not_a_valid_handler',
+            DummyClass::class => 'not_a_valid_handler',
         ]);
 
-        $this->expectException(\Ahmed3bead\Settings\Exceptions\CastHandlerException::class);
+        $this->expectException(CastHandlerException::class);
 
-        $castHandler->handle(new \Ahmed3bead\Settings\Tests\Models\DummyClass());
+        $castHandler->handle(new DummyClass);
     }
 }

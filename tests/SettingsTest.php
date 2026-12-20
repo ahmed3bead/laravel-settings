@@ -2,11 +2,11 @@
 
 namespace Ahmed3bead\Settings\Tests;
 
+use Ahmed3bead\Settings\Tests\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Arr;
 use Settings;
-use Ahmed3bead\Settings\Tests\Models\User;
 
 class SettingsTest extends TestCase
 {
@@ -236,5 +236,4 @@ class SettingsTest extends TestCase
         $this->assertCount(0, Settings::for($user1)->group('g1')->all());
         $this->assertCount(1, Settings::for($user2)->group('g2')->all());
     }
-
 }

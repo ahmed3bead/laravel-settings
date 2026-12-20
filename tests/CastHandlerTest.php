@@ -2,19 +2,19 @@
 
 namespace Ahmed3bead\Settings\Tests;
 
-use Carbon\Carbon;
-use Carbon\CarbonPeriod;
-use Illuminate\Support\Arr;
 use Ahmed3bead\Settings\CastHandler;
 use Ahmed3bead\Settings\Tests\Casts\AnotherCast;
 use Ahmed3bead\Settings\Tests\Casts\DummyCast;
 use Ahmed3bead\Settings\Tests\Models\DummyClass;
+use Carbon\Carbon;
+use Carbon\CarbonPeriod;
+use Illuminate\Support\Arr;
 
 class CastHandlerTest extends TestCase
 {
     public function test_it_can_apply_the_appropiate_cast_handler()
     {
-        $castHandler = new CastHandler();
+        $castHandler = new CastHandler;
 
         $date = Carbon::create();
         $payload = $castHandler->handle($date);
@@ -36,7 +36,7 @@ class CastHandlerTest extends TestCase
             DummyClass::class => DummyCast::class,
         ]);
 
-        $dummyInstance = new DummyClass();
+        $dummyInstance = new DummyClass;
         $payload = $castHandler->handle($dummyInstance);
         $this->assertSame('dummy value', $payload['__sv__']);
         $this->assertSame(DummyClass::class, $payload['__sc__']);
@@ -44,13 +44,13 @@ class CastHandlerTest extends TestCase
 
     public function test_it_can_accept_objects_as_casts_handler_in_settings_file()
     {
-        $castHandler = new CastHandler();
+        $castHandler = new CastHandler;
 
         $this->app['config']->set('settings.casts', [
             DummyClass::class => new AnotherCast('t1'),
         ]);
 
-        $dummyInstance = new DummyClass();
+        $dummyInstance = new DummyClass;
         $payload = $castHandler->handle($dummyInstance);
         $this->assertSame('v1', $payload['__sv__']);
 
@@ -58,7 +58,7 @@ class CastHandlerTest extends TestCase
             DummyClass::class => new AnotherCast('t2'),
         ]);
 
-        $dummyInstance = new DummyClass();
+        $dummyInstance = new DummyClass;
         $payload = $castHandler->handle($dummyInstance);
         $this->assertSame('v2', $payload['__sv__']);
     }

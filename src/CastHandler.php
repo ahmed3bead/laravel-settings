@@ -2,9 +2,9 @@
 
 namespace Ahmed3bead\Settings;
 
-use Illuminate\Support\Arr;
 use Ahmed3bead\Settings\Contracts\Castable;
 use Ahmed3bead\Settings\Exceptions\CastHandlerException;
+use Illuminate\Support\Arr;
 
 class CastHandler
 {

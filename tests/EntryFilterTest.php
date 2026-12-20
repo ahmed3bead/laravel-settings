@@ -10,7 +10,7 @@ class EntryFilterTest extends TestCase
 {
     public function test_it_can_set_model_filter()
     {
-        $filter = new EntryFilter();
+        $filter = new EntryFilter;
         $user = User::create(['name' => 'Mohammed']);
 
         $this->assertNull($filter->getModel());
@@ -20,7 +20,7 @@ class EntryFilterTest extends TestCase
 
     public function test_it_can_set_group_filter()
     {
-        $filter = new EntryFilter();
+        $filter = new EntryFilter;
 
         $this->assertNull($filter->getGroup());
         $filter->setGroup('g1');
@@ -29,7 +29,7 @@ class EntryFilterTest extends TestCase
 
     public function test_it_can_set_excepts()
     {
-        $filter = new EntryFilter();
+        $filter = new EntryFilter;
 
         $this->assertNull($filter->getGroup());
         $filter->setExcepts('k1');
@@ -44,7 +44,7 @@ class EntryFilterTest extends TestCase
 
     public function test_it_throws_invalid_model_type_exception()
     {
-        $filter = new EntryFilter();
+        $filter = new EntryFilter;
 
         $this->expectException(ModelTypeException::class);
         $filter->setModel('invalid param');
@@ -52,7 +52,7 @@ class EntryFilterTest extends TestCase
 
     public function test_it_can_clear_filters()
     {
-        $filter = new EntryFilter();
+        $filter = new EntryFilter;
 
         $user = User::create(['name' => 'Mohammed']);
 

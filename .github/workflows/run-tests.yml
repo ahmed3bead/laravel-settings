@@ -38,6 +38,13 @@ jobs:
           extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, bcmath, intl, fileinfo
           coverage: none
 
+      # Every Laravel 11 release carries open security advisories (it is past security
+      # support), so Composer refuses to install it. CI still tests that the package works
+      # there; this does not change what users of the package can install.
+      - name: Allow Laravel 11 despite its advisories
+        if: matrix.laravel == '11.*'
+        run: composer config policy.advisories.block false
+
       - name: Install dependencies
         run: |
           composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update

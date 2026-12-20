@@ -6,6 +6,7 @@ use Ahmed3bead\Settings\Exceptions\CastHandlerException;
 use Ahmed3bead\Settings\Tests\Models\DummyClass;
 use Ahmed3bead\Settings\Tests\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Settings;
 
 class WriteIntegrityTest extends TestCase
@@ -15,7 +16,7 @@ class WriteIntegrityTest extends TestCase
         $this->app['config']->set('settings.casts', [DummyClass::class => 'not_a_valid_handler']);
 
         try {
-            Settings::set(['first' => 'stored?', 'second' => new DummyClass()]);
+            Settings::set(['first' => 'stored?', 'second' => new DummyClass]);
             $this->fail('The invalid cast handler should have thrown.');
         } catch (CastHandlerException) {
         }
@@ -65,17 +66,17 @@ class WriteIntegrityTest extends TestCase
 
     public function test_an_object_cast_handler_that_is_not_castable_gets_a_clear_exception()
     {
-        $this->app['config']->set('settings.casts', [DummyClass::class => new \stdClass()]);
+        $this->app['config']->set('settings.casts', [DummyClass::class => new \stdClass]);
 
         $this->expectException(CastHandlerException::class);
         $this->expectExceptionMessage('Cast handler stdClass is invalid.');
 
-        Settings::set('x', new DummyClass());
+        Settings::set('x', new DummyClass);
     }
 
     private function dropUniqueIndex(): void
     {
-        \Illuminate\Support\Facades\Schema::table('settings', function ($table) {
+        Schema::table('settings', function ($table) {
             $table->dropUnique('settings_unique');
         });
     }

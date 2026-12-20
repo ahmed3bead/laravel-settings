@@ -2,6 +2,8 @@
 
 namespace Ahmed3bead\Settings\Contracts;
 
+use Ahmed3bead\Settings\EntryFilter;
+
 interface Repository
 {
     /**
@@ -35,5 +37,5 @@ interface Repository
     /**
      * Set the entry filter for the repository.
      */
-    public function withFilter(\Ahmed3bead\Settings\EntryFilter $filter): static;
+    public function withFilter(EntryFilter $filter): static;
 }
