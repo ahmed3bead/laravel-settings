@@ -8,11 +8,17 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Ahmed3bead\Settings\CastHandler;
 
 class DatabaseRepository extends Repository
 {
+    /**
+     * Attempts for a write transaction; extra attempts only run after a deadlock.
+     */
+    protected const WRITE_ATTEMPTS = 3;
+
     /**
      * The database connection.
      */
@@ -65,15 +71,16 @@ class DatabaseRepository extends Repository
      */
     public function set(string|array $key, mixed $value = null): void
     {
-        if (is_array($key)) {
-            collect($key)->each(function ($value, $key) {
-                $this->updateOrInsertSettingsEntry($key, $value);
-            });
+        $entries = is_array($key) ? $key : [$key => $value];
 
-            return;
-        }
-
-        $this->updateOrInsertSettingsEntry($key, $value);
+        // One transaction for the whole call: a key list is stored entirely or not at all, and the
+        // row lock taken per key makes two concurrent writers of the same key update one row
+        // instead of both inserting. A deadlock between them is retried.
+        DB::connection($this->connection)->transaction(function () use ($entries) {
+            foreach ($entries as $entryKey => $entryValue) {
+                $this->updateOrInsertSettingsEntry((string) $entryKey, $entryValue);
+            }
+        }, self::WRITE_ATTEMPTS);
     }
 
     /**
@@ -168,6 +175,9 @@ class DatabaseRepository extends Repository
                 return $builder->where('settingable_type', null)
                     ->where('settingable_id', null);
             })
+            // Tables without a NULL-safe unique key can hold duplicate rows for one entry;
+            // ordering by id makes the newest one win, every time.
+            ->orderBy('id')
             ->pluck('payload', 'key')
             ->when($keys->count() === 0, function (Collection $collection) {
                 return $collection->flatMap(function ($payload, $key) {
@@ -199,11 +209,12 @@ class DatabaseRepository extends Repository
             'settingable_id' => $this->entryFilter->getModel() ? $this->entryFilter->getModel()->getKey() : null,
         ];
 
-        $payload = json_encode($this->castHandler->handle($value));
+        $payload = json_encode($this->castHandler->handle($value), JSON_THROW_ON_ERROR);
 
         $exists = DB::connection($this->connection)
             ->table($this->table)
             ->where($uniqueAttributes)
+            ->lockForUpdate()
             ->exists();
 
         if ($exists) {
@@ -216,13 +227,28 @@ class DatabaseRepository extends Repository
                 ]);
         }
 
-        return DB::connection($this->connection)
-            ->table($this->table)
-            ->insert(array_merge($uniqueAttributes, [
-                'payload' => $payload,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]));
+        try {
+            // Nested transaction = savepoint: a failed insert must not abort the outer
+            // transaction (PostgreSQL) before the fallback update below runs.
+            return DB::connection($this->connection)->transaction(function () use ($uniqueAttributes, $payload) {
+                return DB::connection($this->connection)
+                    ->table($this->table)
+                    ->insert(array_merge($uniqueAttributes, [
+                        'payload' => $payload,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]));
+            });
+        } catch (UniqueConstraintViolationException) {
+            // A concurrent writer inserted the same entry first (tables with the unique key).
+            return (bool) DB::connection($this->connection)
+                ->table($this->table)
+                ->where($uniqueAttributes)
+                ->update([
+                    'payload' => $payload,
+                    'updated_at' => now(),
+                ]);
+        }
     }
 
     /**

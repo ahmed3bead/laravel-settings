@@ -1,27 +1,26 @@
-name: Check & fix styling
+name: Check styling
 
-on: [push]
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 jobs:
-  php-cs-fixer:
+  pint:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v2
-        with:
-          ref: ${{ github.head_ref }}
+        uses: actions/checkout@v4
 
-      - name: Run Laravel Pint
-        uses: aglipanci/laravel-pint-action@2.0.0
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
         with:
-          preset: laravel
-          verboseMode: true
-          testMode: true
-          configPath: "vendor/my-company/coding-style/pint.json"
-          pintVersion: 1.5.0
+          php-version: '8.4'
+          coverage: none
 
-      - name: Commit changes
-        uses: stefanzweifel/git-auto-commit-action@v4
-        with:
-          commit_message: Fix styling
+      - name: Install dependencies
+        run: composer update --prefer-stable --prefer-dist --no-interaction
+
+      - name: Run Laravel Pint (laravel preset, check only)
+        run: php vendor/laravel/pint/builds/pint --test --preset laravel

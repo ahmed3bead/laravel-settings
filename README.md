@@ -61,6 +61,15 @@ php artisan migrate
 
 > Running `vendor:publish --tag="migrations"` a second time is safe — it will not create a duplicate migration file if one already exists.
 
+> **Duplicates and concurrent writes.** The migration's unique key covers `key`, `group`,
+> `settingable_type` and `settingable_id`. MySQL and SQLite treat NULLs as distinct, so it does not
+> stop duplicates of global (no owner) or ungrouped entries, and tables migrated before 2.0 have no
+> unique key at all. Since 2.2.0 the package copes with both cases:
+> - every `set()` runs in a transaction and locks the entry's rows before it writes;
+> - a deadlock between two writers is retried;
+> - a duplicate row, if one exists, is updated together with the original;
+> - reads always return the newest row.
+
 ---
 
 ## Configuration
