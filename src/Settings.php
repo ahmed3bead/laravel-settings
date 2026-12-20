@@ -56,8 +56,6 @@ class Settings
         $this->repository
             ->withFilter($this->filter)
             ->set($key, $value);
-
-        $this->filter->clear();
     }
 
     /**
@@ -66,17 +64,13 @@ class Settings
      */
     public function get(string|array $key, mixed $default = null): mixed
     {
-        try {
-            if (config('settings.cache.enabled')) {
-                return $this->cache->rememberForever($this->resolveCacheKey($key), function () use ($key, $default) {
-                    return $this->getEntries($key, $default);
-                });
-            }
-
-            return $this->getEntries($key, $default);
-        } finally {
-            $this->filter->clear();
+        if (config('settings.cache.enabled')) {
+            return $this->cache->rememberForever($this->resolveCacheKey($key), function () use ($key, $default) {
+                return $this->getEntries($key, $default);
+            });
         }
+
+        return $this->getEntries($key, $default);
     }
 
     /**
@@ -89,8 +83,6 @@ class Settings
         $this->repository
             ->withFilter($this->filter)
             ->forget($key);
-
-        $this->filter->clear();
     }
 
     /**
@@ -113,43 +105,59 @@ class Settings
      */
     public function exists(string $key): bool
     {
-        $exists = $this->repository
+        return $this->repository
             ->withFilter($this->filter)
             ->exists($key);
-
-        $this->filter->clear();
-
-        return $exists;
     }
 
     /**
-     * Set the model owner of the settings entry.
+     * Return a copy scoped to the given model owner. This instance is left unchanged,
+     * and the copy keeps its scope for every call made on it.
      */
     public function for(Model $model): Settings
     {
-        $this->filter->setModel($model);
+        $settings = clone $this;
 
-        return $this;
+        $settings->filter->setModel($model);
+
+        return $settings;
     }
 
     /**
-     * Set the group name of the settings entry.
+     * Return a copy scoped to the given group. This instance is left unchanged,
+     * and the copy keeps its scope for every call made on it.
      */
     public function group(string $name): Settings
     {
-        $this->filter->setGroup($name);
+        $settings = clone $this;
 
-        return $this;
+        $settings->filter->setGroup($name);
+
+        return $settings;
     }
 
     /**
-     * Set the exempted settings entries.
+     * Return a copy that leaves out the given entries. This instance is left unchanged,
+     * and the copy keeps its scope for every call made on it.
      */
     public function except(string|array ...$excepts): Settings
     {
-        $this->filter->setExcepts(...$excepts);
+        $settings = clone $this;
 
-        return $this;
+        $settings->filter->setExcepts(...$excepts);
+
+        return $settings;
+    }
+
+    /**
+     * A scoped copy owns its filter and repository, so scoping one instance
+     * can never change the scope of another (including the shared facade instance).
+     */
+    public function __clone()
+    {
+        $this->filter = clone $this->filter;
+
+        $this->repository = clone $this->repository;
     }
 
     /**
@@ -180,8 +188,6 @@ class Settings
             ->withFilter($this->filter)
             ->get($key, $default);
 
-        $this->filter->clear();
-
         $this->stripSettingsPayload($payload);
 
         return $payload;
@@ -195,8 +201,6 @@ class Settings
         $payload = $this->repository
             ->withFilter($this->filter)
             ->all();
-
-        $this->filter->clear();
 
         $this->stripSettingsPayload($payload);
 
