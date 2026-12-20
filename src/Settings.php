@@ -4,11 +4,20 @@ namespace Ahmed3bead\Settings;
 
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Database\Eloquent\Model;
+use Ahmed3bead\Settings\Contracts\Castable;
 use Ahmed3bead\Settings\Contracts\Repository;
 use Ahmed3bead\Settings\Exceptions\CastHandlerException;
 
 class Settings
 {
+    /**
+     * Stored value envelope keys, current format first: [value key, cast key].
+     */
+    protected const ENVELOPE_KEYS = [
+        ['__sv__', '__sc__'],
+        ['$value', '$cast'],
+    ];
+
     /**
      * Settings repository instance.
      */
@@ -220,22 +229,67 @@ class Settings
     protected function stripSettingsPayload(string|null|array &$payload)
     {
         if (is_array($payload)) {
-            if (array_key_exists('__sv__', $payload) && array_key_exists('__sc__', $payload)) {
-                $castType = $payload['__sc__'];
+            $envelope = $this->unwrapEnvelope($payload);
 
-                if ($castType) {
-                    if (! array_key_exists($castType, config('settings.casts'))) {
-                        throw CastHandlerException::missing($castType);
-                    }
+            if ($envelope !== null) {
+                [$value, $castType] = $envelope;
 
-                    return $payload = app(config('settings.casts')[$castType])
-                        ->get($payload['__sv__']);
-                }
+                $payload = $castType ? $this->resolveCast($castType)->get($value) : $value;
 
-                $payload = $payload['__sv__'];
-            } else {
-                array_walk($payload, [$this, 'stripSettingsPayload']);
+                return;
+            }
+
+            array_walk($payload, [$this, 'stripSettingsPayload']);
+        }
+    }
+
+    /**
+     * Read a stored value envelope in either format and return [value, cast type],
+     * or null when the array is user data rather than an envelope.
+     *
+     * 2.x writes {"__sv__": value, "__sc__": cast}; 1.x wrote {"$value": value, "$cast": cast}.
+     * Both are read so rows written by 1.x keep working. A real envelope has exactly
+     * these two keys and a cast that is null or a class name, while user data stored
+     * by 2.x always holds envelopes (arrays) in those keys, so the two cannot be confused.
+     */
+    protected function unwrapEnvelope(array $payload): ?array
+    {
+        foreach (self::ENVELOPE_KEYS as [$valueKey, $castKey]) {
+            if (count($payload) === 2
+                && array_key_exists($valueKey, $payload)
+                && array_key_exists($castKey, $payload)
+                && (is_null($payload[$castKey]) || is_string($payload[$castKey]))) {
+                return [$payload[$valueKey], $payload[$castKey]];
             }
         }
+
+        return null;
+    }
+
+    /**
+     * Resolve the cast handler for a stored cast type: the configured type itself,
+     * otherwise the first configured type it extends (1.x could store the value's class).
+     */
+    protected function resolveCast(string $castType): Castable
+    {
+        $casts = config('settings.casts', []);
+
+        $handler = $casts[$castType] ?? null;
+
+        if ($handler === null) {
+            foreach ($casts as $type => $candidate) {
+                if (is_a($castType, $type, true)) {
+                    $handler = $candidate;
+
+                    break;
+                }
+            }
+        }
+
+        if ($handler === null) {
+            throw CastHandlerException::missing($castType);
+        }
+
+        return is_object($handler) ? $handler : app($handler);
     }
 }
