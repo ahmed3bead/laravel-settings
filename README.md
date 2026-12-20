@@ -196,7 +196,25 @@ Settings::forget(['timezone', 'language']);
 
 ## Scoping
 
-Every method (`set`, `get`, `all`, `exists`, `forget`) respects the active scope. Scopes are fluent and do not leak — each call is independent.
+Every method (`set`, `get`, `all`, `exists`, `forget`) respects the active scope.
+
+Since 2.1.0, `for()`, `group()` and `except()` return a **scoped copy** and leave the instance they
+were called on unchanged, the shared `Settings` facade included. The copy keeps its scope for every
+call made on it, so it can be kept in a variable and reused:
+
+```php
+$preferences = $user->settings()->group('preferences');
+
+$preferences->set('lang', 'ar');
+$preferences->all();          // still $user + 'preferences'
+$preferences->forget('lang'); // still $user + 'preferences'
+
+Settings::get('lang');        // global, never affected by the scoped copy
+```
+
+> Before 2.1.0 the scope was stored on the instance and cleared by the next call, so a kept
+> instance fell back to the global scope from its second call on. Always use the returned value:
+> `$settings->group('x');` on its own line does nothing.
 
 ### Model-specific settings
 
