@@ -229,8 +229,11 @@ class Settings
 
     /**
      * Evaluate the payload and strip additional attributes.
+     *
+     * Typed mixed so a default returned for a missing key keeps its type: a narrower
+     * by-reference type coerced it in place (5 became "5", true became "1", false became "").
      */
-    protected function stripSettingsPayload(string|null|array &$payload)
+    protected function stripSettingsPayload(mixed &$payload): void
     {
         if (is_array($payload)) {
             $envelope = $this->unwrapEnvelope($payload);

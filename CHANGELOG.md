@@ -2,6 +2,13 @@
 
 All notable changes to `laravel-settings` will be documented in this file.
 
+## 2.1.1 - 2026-12-20
+- Fix: the default returned for a missing key keeps its type. `get('x', 5)` returned `"5"`,
+  `true` returned `"1"`, `false` returned `""` and floats came back as strings, because the payload
+  stripper took `string|null|array` by reference and PHP coerced the value in place. An object
+  default (a `Carbon`, say) threw a `TypeError`. Stored values were not affected.
+- `Settings::stripSettingsPayload()` is now `mixed &$payload): void`; a subclass that overrides it must widen its signature to match.
+
 ## 2.1.0 - 2026-12-20
 - `for()`, `group()` and `except()` return a scoped copy instead of changing the instance they are
   called on, and the copy keeps its scope for every call. Fixes:
